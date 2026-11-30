@@ -84,7 +84,8 @@ Both settings are environment variables read by the CTFd process.
   answers 401 to everyone but a logged-in admin, because the response body
   is the live scoreboard. Generate one with `openssl rand -hex 32`.
 - `CTFD_METRICS_TOP_ACCOUNTS` — keep only the N highest-scoring accounts in
-  `ctfd_account_score`. Unset or `0` means all of them, which is right for a
+  `ctfd_account_score` and `ctfd_account_solve_timestamp_seconds`. Unset or
+  `0` means all of them, which is right for a
   CTF with tens of teams and a footgun for one with thousands of users,
   where one series per account would swamp Prometheus.
 
@@ -135,6 +136,16 @@ Accounts:
   constrain account names to be unique, so a name alone would let two
   accounts collapse into one series.
 
+Solves:
+
+- `ctfd_account_solve_timestamp_seconds` (gauge) — one series per challenge
+  an account has solved, set to the solve time as a unix timestamp. Labels
+  `account_id`, `account`, `challenge_id`, `challenge`, `category`. A series
+  existing means the account solved the challenge, so it pivots straight
+  into an account x challenge matrix, and the value tells who got there
+  first. The number of series is the number of solves, and it is capped by
+  `CTFD_METRICS_TOP_ACCOUNTS` the same way `ctfd_account_score` is.
+
 Submissions:
 
 - `ctfd_submissions_total` (counter) — labelled `result`, which is `correct`
@@ -182,6 +193,9 @@ topk(10, rate(ctfd_user_submissions_total[15m]))
 
 # Possible account sharing: one login submitting from many addresses
 topk(10, ctfd_user_source_ips)
+
+# First blood: the earliest solve of every challenge
+bottomk by (challenge_id) (1, ctfd_account_solve_timestamp_seconds)
 ```
 
 ## Scraping it
@@ -282,6 +296,7 @@ that owns it rather than scrolling one long one:
 | `ctf.py` | versions, pause state, configured times |
 | `challenges.py` | points, solves, wrong guesses, hint unlocks |
 | `accounts.py` | the account census and the scoreboard |
+| `solves.py` | which account solved which challenge, and when |
 | `users.py` | per-user submission activity |
 | `submissions.py` | submission totals |
 | `common.py` | the player filter and small shared helpers |

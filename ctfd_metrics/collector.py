@@ -6,6 +6,7 @@ from prometheus_client.registry import Collector
 from .accounts import account_metrics
 from .challenges import challenge_metrics
 from .ctf import ctf_metrics
+from .solves import solve_metrics
 from .submissions import submission_metrics
 from .users import user_metrics
 
@@ -17,6 +18,7 @@ class CTFdCollector(Collector):
         yield from ctf_metrics()
         yield from challenge_metrics()
         yield from account_metrics()
+        yield from solve_metrics()
         yield from user_metrics()
         yield from submission_metrics()
 
